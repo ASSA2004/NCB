@@ -61,8 +61,8 @@ export function PricingSection({ packages }: PricingSectionProps) {
     },
     {
       category: t("Sand", "மணல்"),
-      premium: t("M-SAND | RIVER SAND", "M-மணல் | ஆற்று மணல்"),
-      elite: t("M-SAND | RIVER SAND", "M-மணல் | ஆற்று மணல்")
+      premium: t("M-SAND | P-SAND", "M-மணல் | P-மணல்"),
+      elite: t("M-SAND | P-SAND", "M-மணல் | P-மணல்")
     },
     {
       category: t("Switches", "சுவிட்சுகள்"),

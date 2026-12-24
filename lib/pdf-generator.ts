@@ -97,19 +97,12 @@ export async function generateQuotationPDF(projectDetails: ProjectDetails, costB
     if (bgImage) {
       doc.addImage(bgImage, 'PNG', 0, 0, 210, 297) // A4 size
 
-      // Patch the date area with a white rectangle to overwrite image date if needed, 
-      // or just print over it if it's blank. The user said "observe image work on pdf generator those background has to be exactly like this". 
-      // The image has a static date "6 November 2025". We likely want to overwrite it with current date.
-      // Approx position for date based on user image: Top Right.
-      doc.setFillColor(255, 255, 255)
-      doc.rect(175, 40, 30, 10, 'F') // Erase old date area if needed, adjusting coordinates based on standard A4 layout relative to image
-
-      // Add dynamic date
+      // Add dynamic current date in the header (template image no longer contains a hardcoded date)
       const currentDate = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
       doc.setFontSize(9)
       doc.setFont("helvetica", "bold")
       doc.setTextColor(100, 100, 100)
-      doc.text(currentDate, 200, 45, { align: "right" }) // Adjust alignment to match image style
+      doc.text(currentDate, 202, 38.5, { align: "right" })
     }
   }
 
@@ -156,9 +149,9 @@ export async function generateQuotationPDF(projectDetails: ProjectDetails, costB
   doc.setFont("helvetica", "normal")
 
   const projectTypeLabels: Record<string, string> = {
-    new_construction: "New Construction",
+    new_construction: "House Building",
     commercial_building: "Commercial Building",
-    elevation_only: "Elevation Only",
+    elevation_only: "2D and 3D Draw",
   }
   doc.text(`Project Type: ${projectTypeLabels[projectDetails.projectType] || projectDetails.projectType}`, 25, yPosition)
   yPosition += 8
@@ -202,11 +195,16 @@ export async function generateQuotationPDF(projectDetails: ProjectDetails, costB
   if (projectDetails.numFloors && parseInt(projectDetails.numFloors) > 0) {
     doc.text(`Floors: G + ${projectDetails.numFloors}`, 25, yPosition)
     yPosition += 6
-  }
-
-  if (projectDetails.parkingSpace) {
-    doc.text(`Parking: ${projectDetails.parkingSpace} sq.ft`, 25, yPosition)
-    yPosition += 6
+    if (projectDetails.floorAreas) {
+      const numFloorsCount = parseInt(projectDetails.numFloors) || 0
+      for (let i = 2; i <= numFloorsCount + 1; i++) {
+        const area = projectDetails.floorAreas[i]
+        if (area) {
+          doc.text(`- Floor ${i}: ${area} sq.ft`, 30, yPosition)
+          yPosition += 6
+        }
+      }
+    }
   }
 
   yPosition += 6
@@ -292,7 +290,7 @@ export async function generateQuotationPDF(projectDetails: ProjectDetails, costB
     septicTankCost: "Septic Tank",
     coolingTileCost: "Cooling Tiles",
     commercialBuildingCost: "Commercial Building Base",
-    elevationCost: "Elevation Design Charges",
+    elevationCost: "2D and 3D Draw Charges",
   }
 
   Object.entries(costBreakdown).forEach(([key, value]) => {
@@ -350,14 +348,11 @@ export async function generateCalculatorPDF(projectData: ProjectData, costBreakd
   const addBackgroundToPage = (doc: jsPDF) => {
     if (bgImage) {
       doc.addImage(bgImage, 'PNG', 0, 0, 210, 297)
-      // Date overlay
-      doc.setFillColor(255, 255, 255)
-      doc.rect(175, 40, 30, 10, 'F')
       const currentDate = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
       doc.setFontSize(9)
       doc.setFont("helvetica", "bold")
       doc.setTextColor(100, 100, 100)
-      doc.text(currentDate, 200, 45, { align: "right" })
+      doc.text(currentDate, 202, 38.5, { align: "right" })
     }
   }
 

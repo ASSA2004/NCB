@@ -9,7 +9,7 @@ export const PRICING_PACKAGES = [
     features: [
       { en: "Cement: RAMCO / DALMIA / ULTRA TECH", ta: "சிமெண்ட்: ராம்கோ / டால்மியா / அல்ட்ரா டெக்" },
       { en: "Steel: ARS / KAAVERI / SRI DURGA", ta: "எஃகு: ஏஆர்எஸ் / காவேரி / ஸ்ரீ துர்கா" },
-      { en: "Sand: M-SAND & RIVER SAND", ta: "மணல்: எம்-மணல் & ஆற்று மணல்" },
+      { en: "Sand: M-SAND & P-SAND", ta: "மணல்: எம்-மணல் & பி-மணல்" },
       { en: "Bricks: COUNTRY / CHAMPER / WIRE CUT", ta: "செங்கல்: நாட்டு / சாம்பர் / வயர் கட்" },
       { en: "Switches: GOLD MEDAL / LEGRAND (MYLING)", ta: "சுவிட்ச்கள்: கோல்ட் மெடல் / லெக்ராண்ட் (மைலிங்)" },
       { en: "Wires: FINOLEX GOLD / RR / KUNDAN", ta: "கம்பிகள்: ஃபினோலெக்ஸ் கோல்ட் / ஆர்ஆர் / குண்டன்" },
@@ -35,7 +35,7 @@ export const PRICING_PACKAGES = [
     features: [
       { en: "Cement: ULTRA TECH", ta: "சிமெண்ட்: அல்ட்ரா டெக்" },
       { en: "Steel: TATA TISON 550D", ta: "எஃகு: டாடா டைசன் 550D" },
-      { en: "Sand: RIVER SAND", ta: "மணல்: ஆற்று மணல்" },
+      { en: "Sand: P-SAND", ta: "மணல்: பி-மணல்" },
       { en: "Bricks: COUNTRY / CHAMPER / WIRE CUT", ta: "செங்கல்: நாட்டு / சாம்பர் / வயர் கட்" },
       { en: "Switches: LEGRAND", ta: "சுவிட்ச்கள்: லெக்ராண்ட்" },
       { en: "Wires: FINOLEX GOLD / RR", ta: "கம்பிகள்: ஃபினோலெக்ஸ் கோல்ட் / ஆர்ஆர்" },

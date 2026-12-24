@@ -33,9 +33,8 @@ interface FormData {
   totalAreaBreadth: string
   totalArea: string
 
-  // New Construction Fields
+  // House Building Fields
   pricingPackage: string
-  parkingSpace: string
   numFloors: string
   floorAreas: Record<number, string>
   parapetWallLength: string
@@ -81,7 +80,6 @@ export function QuotationCalculatorNew() {
     totalAreaBreadth: "",
     totalArea: "",
     pricingPackage: "",
-    parkingSpace: "",
     numFloors: "0",
     floorAreas: {},
     parapetWallLength: "",
@@ -106,31 +104,21 @@ export function QuotationCalculatorNew() {
 
   const t = (en: string, ta: string) => (language === "ta" ? ta : en)
 
-  const [rates, setRates] = useState({
-    parking_sqft: 300,
+  const [rates] = useState({
     parapet_4_5_inch: 600,
     parapet_9_inch: 800,
     headroom_sqft: 1900,
-    compound_4_5_inch: 2450,
-    compound_9_inch: 2600,
-    septic_tank_liter: 20,
-    cooling_tile_sqft: 110,
+    commercial_parapet_4_5_inch: 650,
+    commercial_parapet_9_inch: 950,
+    commercial_headroom_sqft: 2000,
+    compound_4_5_inch: 2500,
+    compound_9_inch: 2700,
+    septic_tank_liter: 30,
+    cooling_tile_sqft: 160,
     commercial_sqft: 2000,
     elevation_3d_2d: 12,
     elevation_2d: 2
   })
-
-  // Load rates from localStorage if available
-  useEffect(() => {
-    const savedRates = localStorage.getItem('ncb_rates')
-    if (savedRates) {
-      try {
-        setRates(prev => ({ ...prev, ...JSON.parse(savedRates) }))
-      } catch (e) {
-        console.error("Failed to parse saved rates", e)
-      }
-    }
-  }, [])
 
   useEffect(() => {
     if (formData.totalAreaLength && formData.totalAreaBreadth) {
@@ -145,7 +133,10 @@ export function QuotationCalculatorNew() {
 
   // Auto-calculate parapet wall length
   useEffect(() => {
-    if (formData.projectType === "new_construction" && formData.builtUpArea) {
+    if (
+      (formData.projectType === "new_construction" || formData.projectType === "commercial_building") &&
+      formData.builtUpArea
+    ) {
       const builtUp = Number.parseFloat(formData.builtUpArea) || 0
       if (builtUp > 0) {
         const calculated = (builtUp / 40 + 40) * 2
@@ -192,19 +183,11 @@ export function QuotationCalculatorNew() {
         breakdown.packageCost = packageCost
         total += packageCost
 
-        // Parking space
-        const parking = Number.parseFloat(formData.parkingSpace) || 0
-        if (parking > 0) {
-          const parkingCost = parking * rates.parking_sqft
-          breakdown.parkingCost = parkingCost
-          total += parkingCost
-        }
-
-        // Additional floors
-        const numFloors = Number.parseInt(formData.numFloors) || 1
-        if (numFloors > 1) {
+        // Additional floors (numFloors = count of floors above ground floor)
+        const numFloorsInput = Number.parseInt(formData.numFloors) || 0
+        if (numFloorsInput > 0) {
           let additionalFloorsCost = 0
-          for (let i = 2; i <= numFloors; i++) {
+          for (let i = 2; i <= numFloorsInput + 1; i++) {
             const floorArea = Number.parseFloat(formData.floorAreas[i] || "0") || 0
             additionalFloorsCost += floorArea * pkg.price_per_sqft
           }
@@ -263,25 +246,36 @@ export function QuotationCalculatorNew() {
     } else if (formData.projectType === "commercial_building") {
       const builtUp = Number.parseFloat(formData.builtUpArea) || 0
       if (builtUp > 0) {
-        const commercialCost = builtUp * rates.commercial_sqft
+        const numFloorsInput = Number.parseInt(formData.numFloors) || 0
+        let additionalFloorSqft = 0
+        if (numFloorsInput > 0) {
+          for (let i = 2; i <= numFloorsInput + 1; i++) {
+            additionalFloorSqft += Number.parseFloat(formData.floorAreas[i] || "0") || 0
+          }
+        }
+        const totalCommercialSqft = builtUp + additionalFloorSqft
+        const commercialCost = totalCommercialSqft * rates.commercial_sqft
         breakdown.commercialBuildingCost = commercialCost
         total += commercialCost
 
-        // Parapet wall (same as new construction)
+        // Parapet wall (Commercial Building rates: 4.5" = 650, 9" = 950)
         const parapetLength = Number.parseFloat(formData.parapetWallLength) || 0
         if (parapetLength > 0) {
-          const parapetRate = formData.parapetWallThickness === "4.5" ? rates.parapet_4_5_inch : rates.parapet_9_inch
+          const parapetRate =
+            formData.parapetWallThickness === "4.5"
+              ? rates.commercial_parapet_4_5_inch
+              : rates.commercial_parapet_9_inch
           const parapetCost = parapetLength * parapetRate
           breakdown.parapetWallCost = parapetCost
           total += parapetCost
         }
 
-        // Headroom (same as new construction)
+        // Headroom (Commercial Building rate: 2000/sq.ft)
         const headL = Number.parseFloat(formData.headroomLength) || 0
         const headB = Number.parseFloat(formData.headroomBreadth) || 0
         const headH = Number.parseFloat(formData.headroomHeight) || 0
         if (headL >= 12 && headB >= 7 && headH >= 7 && headH <= 12) {
-          const headroomCost = headL * headB * rates.headroom_sqft
+          const headroomCost = headL * headB * rates.commercial_headroom_sqft
           breakdown.headroomCost = headroomCost
           total += headroomCost
         }
@@ -385,11 +379,29 @@ export function QuotationCalculatorNew() {
       }
     }
 
+    if (formData.projectType === "commercial_building") {
+      const numFloorsInput = Number.parseInt(formData.numFloors) || 0
+      if (numFloorsInput > 0) {
+        const actualFloors = numFloorsInput + 1
+        for (let i = 2; i <= actualFloors; i++) {
+          const floorArea = Number.parseFloat(formData.floorAreas[i] || "0") || 0
+          if (floorArea <= 0) {
+            toast({
+              title: t(`Floor ${i} Area Required`, `தளம் ${i} பகுதி தேவை`),
+              description: t(`Please enter area for floor ${i}`, `தளம் ${i} க்கான பகுதியை உள்ளிடவும்`),
+              variant: "destructive",
+            })
+            return false
+          }
+        }
+      }
+    }
+
     if (formData.projectType === "elevation_only") {
       if (!formData.elevationArea || Number.parseFloat(formData.elevationArea) <= 0) {
         toast({
-          title: t("Elevation Area Required", "உயர்வு பகுதி தேவை"),
-          description: t("Please enter elevation area", "உயர்வு பகுதியை உள்ளிடவும்"),
+          title: t("2D and 3D Draw Area Required", "2D மற்றும் 3D வரைபடப் பகுதி தேவை"),
+          description: t("Please enter 2D and 3D draw area", "2D மற்றும் 3D வரைபடப் பகுதியை உள்ளிடவும்"),
           variant: "destructive",
         })
         return false
@@ -400,7 +412,7 @@ export function QuotationCalculatorNew() {
   }
 
   const validateStep2 = () => {
-    if (formData.projectType === "new_construction") {
+    if (formData.projectType === "new_construction" || formData.projectType === "commercial_building") {
       const headL = Number.parseFloat(formData.headroomLength) || 0
       const headB = Number.parseFloat(formData.headroomBreadth) || 0
       const headH = Number.parseFloat(formData.headroomHeight) || 0
@@ -466,6 +478,8 @@ export function QuotationCalculatorNew() {
   }
 
   const handleSubmit = async () => {
+    if (!validateStep2()) return
+
     if (!formData.name || !formData.email || !formData.phone) {
       toast({
         title: t("Contact Information Required", "தொடர்பு தகவல் தேவை"),
@@ -507,8 +521,7 @@ export function QuotationCalculatorNew() {
         totalAreaBreadth: "",
         totalArea: "",
         pricingPackage: "",
-        parkingSpace: "",
-        numFloors: "1",
+        numFloors: "0",
         floorAreas: {},
         parapetWallLength: "",
         parapetWallThickness: "4.5",
@@ -538,6 +551,8 @@ export function QuotationCalculatorNew() {
   }
 
   const handleSaveQuote = async () => {
+    if (!validateStep2()) return
+
     if (!formData.name || !formData.email || !formData.phone) {
       toast({
         title: t("Contact Information Required", "தொடர்பு தகவல் தேவை"),
@@ -722,9 +737,9 @@ export function QuotationCalculatorNew() {
               <SelectValue placeholder={t("Select project type", "திட்ட வகையைத் தேர்ந்தெடுக்கவும்")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="new_construction">{t("New Construction", "புதிய கட்டுமானம்")}</SelectItem>
+              <SelectItem value="new_construction">{t("House Building", "வீடு கட்டுமானம்")}</SelectItem>
               <SelectItem value="commercial_building">{t("Commercial Building", "வணிக கட்டிடம்")}</SelectItem>
-              <SelectItem value="elevation_only">{t("Elevation Only", "உயர்வு மட்டும்")}</SelectItem>
+              <SelectItem value="elevation_only">{t("2D and 3D Draw", "2D மற்றும் 3D வரைபடம்")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -822,19 +837,23 @@ export function QuotationCalculatorNew() {
                     ))}
                   </div>
                 </div>
+              </>
+            )}
 
+            {(formData.projectType === "new_construction" || formData.projectType === "commercial_building") && (
+              <>
                 <div className="space-y-2">
                   <Label htmlFor="numFloors">{t("Number of Additional Floors", "கூடுதல் தளங்களின் எண்ணிக்கை")} *</Label>
                   <Input
                     id="numFloors"
                     type="number"
                     min="0"
-                    max="4"
-                    placeholder="0-4"
+                    max={formData.projectType === "new_construction" ? "4" : undefined}
+                    placeholder={formData.projectType === "new_construction" ? "0-4" : "e.g., 2"}
                     value={formData.numFloors}
                     onChange={(e) => {
                       const val = Number.parseInt(e.target.value) || 0
-                      if (val > 4) {
+                      if (formData.projectType === "new_construction" && val > 4) {
                         toast({
                           title: t("Maximum 4 Additional Floors", "அதிகபட்சம் 4 கூடுதல் தளங்கள்"),
                           description: t("Maximum value is 4", "அதிகபட்ச மதிப்பு 4"),
@@ -846,12 +865,11 @@ export function QuotationCalculatorNew() {
                     }}
                   />
                   <p className="text-xs text-muted-foreground">
-                    {t(
-                      "Maximum 4",
-                      "அதிகபட்சம் 4",
-                    )}
+                    {formData.projectType === "new_construction"
+                      ? t("Maximum 4", "அதிகபட்சம் 4")
+                      : t("Enter additional floors above ground floor (no limit)", "தரை தளத்திற்கு மேல் உள்ள கூடுதல் தளங்களை உள்ளிடவும் (வரம்பு இல்லை)")}
                   </p>
-                  {Number.parseInt(formData.numFloors) > 4 && (
+                  {formData.projectType === "new_construction" && Number.parseInt(formData.numFloors) > 4 && (
                     <p className="text-sm text-destructive flex items-center gap-1">
                       <AlertCircle className="h-4 w-4" />
                       {t("Maximum value is 4 (5 floors total)", "அதிகபட்ச மதிப்பு 4 (மொத்தம் 5 தளங்கள்)")}
@@ -866,13 +884,21 @@ export function QuotationCalculatorNew() {
                       {t("Built-up Area for Each Additional Floor", "ஒவ்வொரு கூடுதல் தளத்திற்கும் கட்டுமானப் பகுதி")}
                     </h4>
                     <p className="text-sm text-muted-foreground">
-                      {t(
-                        "Each floor area must be less than or equal to the main built-up area",
-                        "ஒவ்வொரு தள பகுதியும் முதன்மை கட்டுமானப் பகுதிக்கு சமமாகவோ அல்லது குறைவாகவோ இருக்க வேண்டும்",
-                      )}
+                      {formData.projectType === "new_construction"
+                        ? t(
+                            "Each floor area must be less than or equal to the main built-up area",
+                            "ஒவ்வொரு தள பகுதியும் முதன்மை கட்டுமானப் பகுதிக்கு சமமாகவோ அல்லது குறைவாகவோ இருக்க வேண்டும்",
+                          )
+                        : t(
+                            `Each additional floor sq.ft is added to the main total at ₹${rates.commercial_sqft}/sq.ft`,
+                            `ஒவ்வொரு கூடுதல் தள சதுர அடியும் முதன்மை மொத்தத்தில் ₹${rates.commercial_sqft}/சதுர அடி வீதம் சேர்க்கப்படும்`,
+                          )}
                     </p>
                     <div className="grid md:grid-cols-2 gap-4">
-                      {Array.from({ length: Number.parseInt(formData.numFloors) }, (_, i) => i + 2).map((floorNum) => (
+                      {Array.from(
+                        { length: Math.max(0, Number.parseInt(formData.numFloors) || 0) },
+                        (_, i) => i + 2,
+                      ).map((floorNum) => (
                         <div key={floorNum} className="space-y-2">
                           <Label>{t(`Floor ${floorNum} (sq.ft)`, `தளம் ${floorNum} (சதுர அடி)`)} *</Label>
                           <Input
@@ -913,7 +939,7 @@ export function QuotationCalculatorNew() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="elevationArea">{t("Elevation Area (sq.ft)", "உயர்வு பகுதி (சதுர அடி)")} *</Label>
+                  <Label htmlFor="elevationArea">{t("2D and 3D Draw Area (sq.ft)", "2D மற்றும் 3D வரைபடப் பகுதி (சதுர அடி)")} *</Label>
                   <Input
                     id="elevationArea"
                     type="number"
@@ -936,11 +962,18 @@ export function QuotationCalculatorNew() {
         <div className="text-center py-8">
           <CheckCircle2 className="h-12 w-12 mx-auto mb-3 text-primary" />
           <p className="text-muted-foreground text-sm px-4">
-            {t("No additional features for elevation only projects", "உயர்வு மட்டும் திட்டங்களுக்கு கூடுதல் அம்சங்கள் இல்லை")}
+            {t("No additional features for 2D and 3D draw projects", "2D மற்றும் 3D வரைபடத் திட்டங்களுக்கு கூடுதல் அம்சங்கள் இல்லை")}
           </p>
         </div>
       )
     }
+
+    const parapetRate45 =
+      formData.projectType === "commercial_building" ? rates.commercial_parapet_4_5_inch : rates.parapet_4_5_inch
+    const parapetRate9 =
+      formData.projectType === "commercial_building" ? rates.commercial_parapet_9_inch : rates.parapet_9_inch
+    const headroomRate =
+      formData.projectType === "commercial_building" ? rates.commercial_headroom_sqft : rates.headroom_sqft
 
     return (
       <div className="space-y-6">
@@ -970,13 +1003,13 @@ export function QuotationCalculatorNew() {
               <div className="flex items-center space-x-2">
                 <RadioGroupItem value="4.5" id="parapet_4.5" />
                 <Label htmlFor="parapet_4.5" className="font-semibold cursor-pointer text-sm break-words">
-                  {t("4.5 inches (₹600/running foot)", "4.5 அங்குலம் (₹600/ஓடும் அடி)")}
+                  {t(`4.5 inches (₹${parapetRate45}/running foot)`, `4.5 அங்குலம் (₹${parapetRate45}/ஓடும் அடி)`)}
                 </Label>
               </div>
               <div className="flex items-center space-x-2">
                 <RadioGroupItem value="9" id="parapet_9" />
                 <Label htmlFor="parapet_9" className="font-semibold cursor-pointer text-sm break-words">
-                  {t("9 inches (₹800/running foot)", "9 அங்குலம் (₹800/ஓடும் அடி)")}
+                  {t(`9 inches (₹${parapetRate9}/running foot)`, `9 அங்குலம் (₹${parapetRate9}/ஓடும் அடி)`)}
                 </Label>
               </div>
             </RadioGroup>
@@ -1024,42 +1057,14 @@ export function QuotationCalculatorNew() {
           </div>
           <p className="text-xs text-muted-foreground break-words">
             {t(
-              "Length min: 12ft, Breadth min: 7ft, Height: 7-12ft",
-              "நீளம் குறைந்தது: 12அடி, அகலம் குறைந்தது: 7அடி, உயரம்: 7-12அடி",
+              `Length min: 12ft, Breadth min: 7ft, Height: 7-12ft. Cost: ₹${headroomRate}/sq.ft`,
+              `நீளம் குறைந்தது: 12அடி, அகலம் குறைந்தது: 7அடி, உயரம்: 7-12அடி. செலவு: ₹${headroomRate}/சதுர அடி`,
             )}
           </p>
         </div>
 
         {formData.projectType === "new_construction" && (
           <>
-            <div className="space-y-4 border-b pb-4">
-              <div className="flex items-center gap-3">
-                <input
-                  id="parkingEnabled"
-                  type="checkbox"
-                  checked={!!formData.parkingSpace}
-                  onChange={(e) => handleInputChange("parkingSpace", e.target.checked ? "150" : "")}
-                  className="h-4 w-4"
-                />
-                <Label htmlFor="parkingEnabled" className="font-bold text-sm md:text-base cursor-pointer">
-                  {t("Include Parking Space", "வாகனம் நிறுத்தும் இடம் சேர்க்கவும்")}
-                </Label>
-              </div>
-              <div className="space-y-2">
-                <Label className="text-sm font-bold">{t("Area (sq.ft)", "பகுதி (சதுர அடி)")}</Label>
-                <Input
-                  type="number"
-                  value={formData.parkingSpace}
-                  onChange={(e) => handleInputChange("parkingSpace", e.target.value)}
-                  placeholder="e.g., 200"
-                  className="text-sm font-semibold"
-                />
-                <p className="text-xs text-muted-foreground break-words">
-                  {t(`Cost: ₹${rates.parking_sqft}/sq.ft`, `செலவு: ₹${rates.parking_sqft}/சதுர அடி`)}
-                </p>
-              </div>
-            </div>
-
             {/* Compound Wall */}
             <div className="space-y-4 border-b pb-4">
               <div className="flex items-center gap-3">
@@ -1096,13 +1101,13 @@ export function QuotationCalculatorNew() {
                       <div className="flex items-center space-x-2">
                         <RadioGroupItem value="4.5" id="compound_4.5" />
                         <Label htmlFor="compound_4.5" className="font-semibold cursor-pointer text-sm break-words">
-                          {t("4.5 inches (₹2450/running foot)", "4.5 அங்குலம் (₹2450/ஓடும் அடி)")}
+                          {t(`4.5 inches (₹${rates.compound_4_5_inch}/running foot)`, `4.5 அங்குலம் (₹${rates.compound_4_5_inch}/ஓடும் அடி)`)}
                         </Label>
                       </div>
                       <div className="flex items-center space-x-2">
                         <RadioGroupItem value="9" id="compound_9" />
                         <Label htmlFor="compound_9" className="font-semibold cursor-pointer text-sm break-words">
-                          {t("9 inches (₹2600/running foot)", "9 அங்குலம் (₹2600/ஓடும் அடி)")}
+                          {t(`9 inches (₹${rates.compound_9_inch}/running foot)`, `9 அங்குலம் (₹${rates.compound_9_inch}/ஓடும் அடி)`)}
                         </Label>
                       </div>
                     </RadioGroup>
@@ -1140,7 +1145,10 @@ export function QuotationCalculatorNew() {
                       className="text-sm font-semibold"
                     />
                     <p className="text-xs text-muted-foreground break-words">
-                      {t("Minimum: 4000L. Cost: ₹20/liter", "குறைந்தபட்சம்: 4000L. செலவு: ₹20/லிட்டர்")}
+                      {t(
+                        `Minimum: 4000L. Cost: ₹${rates.septic_tank_liter}/liter`,
+                        `குறைந்தபட்சம்: 4000L. செலவு: ₹${rates.septic_tank_liter}/லிட்டர்`,
+                      )}
                     </p>
                   </div>
                 </>
@@ -1174,8 +1182,8 @@ export function QuotationCalculatorNew() {
                     />
                     <p className="text-xs text-muted-foreground break-words">
                       {t(
-                        "Formula: Built-up Area + Parapet Wall Area. Cost: ₹110/sq.ft",
-                        "சூத்திரம்: கட்டுமானப் பகுதி + பாராபெட் சுவர் பகுதி. செலவு: ₹110/சதுர அடி",
+                        `Formula: Built-up Area + Parapet Wall Area. Cost: ₹${rates.cooling_tile_sqft}/sq.ft`,
+                        `சூத்திரம்: கட்டுமானப் பகுதி + பாராபெட் சுவர் பகுதி. செலவு: ₹${rates.cooling_tile_sqft}/சதுர அடி`,
                       )}
                     </p>
                   </div>
@@ -1363,7 +1371,6 @@ export function QuotationCalculatorNew() {
                           if (value <= 0) return null
                           const labels: Record<string, { en: string; ta: string }> = {
                             packageCost: { en: "Package Base", ta: "தொகுப்பு அடிப்படை" },
-                            parkingCost: { en: "Parking Space", ta: "வாகனம் நிறுத்தும் இடம்" },
                             additionalFloorsCost: { en: "Additional Floors", ta: "கூடுதல் தளங்கள்" },
                             parapetWallCost: { en: "Parapet Wall", ta: "பாராபெட் சுவர்" },
                             headroomCost: { en: "Headroom", ta: "தலைப்பகுதி" },
@@ -1371,7 +1378,7 @@ export function QuotationCalculatorNew() {
                             septicTankCost: { en: "Septic Tank", ta: "செப்டிக் தொட்டி" },
                             coolingTileCost: { en: "Cooling Tile", ta: "குளிரூட்டும் ஓடு" },
                             commercialBuildingCost: { en: "Commercial Building", ta: "வணிக கட்டிடம்" },
-                            elevationCost: { en: "Elevation Design", ta: "உயர்வு வடிவமைப்பு" },
+                            elevationCost: { en: "2D and 3D Draw", ta: "2D மற்றும் 3D வரைபடம்" },
                           }
                           const label = labels[key] || { en: key, ta: key }
                           return (
