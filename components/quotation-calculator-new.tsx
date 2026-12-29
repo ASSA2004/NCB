@@ -656,19 +656,6 @@ export function QuotationCalculatorNew() {
       if (data) {
         localStorage.setItem('ncb_lead_id', data.id)
         console.log(`Captured ${field} (New Insert)`)
-
-        // Trigger Push Notification background task
-        // We use fetch without awaiting to not block the UI
-        fetch('/api/send-notification', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            title: 'New Lead Captured!',
-            body: `${formData.name || 'Visitor'} has started a quote.`,
-            url: '/admin-secret-dashboard',
-            icon: '/new-crescent-logo.png'
-          })
-        }).catch(err => console.error('Push trigger failed', err))
       }
 
     } catch (error: any) {

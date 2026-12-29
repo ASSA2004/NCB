@@ -60,71 +60,11 @@ export default function AdminDashboard() {
         setPermission(p)
 
         if (p === 'granted') {
-            // 1. Register Service Worker
-            await registerServiceWorker()
-            // 2. Subscribe to Push
-            await subscribeUserToPush()
-
             toast.success("Notifications enabled!")
             new Notification("Notifications Enabled", {
                 body: "You will now receive system-level updates for new leads.",
             })
         }
-    }
-
-    const registerServiceWorker = async () => {
-        if ('serviceWorker' in navigator) {
-            try {
-                const registration = await navigator.serviceWorker.register('/sw.js')
-                console.log('Service Worker registered with scope:', registration.scope)
-                return registration
-            } catch (error) {
-                console.error('Service Worker registration failed:', error)
-            }
-        }
-    }
-
-    const subscribeUserToPush = async () => {
-        const registration = await navigator.serviceWorker.ready
-        const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
-
-        if (!publicKey) {
-            console.error('VAPID Public Key not found')
-            return
-        }
-
-        try {
-            const subscription = await registration.pushManager.subscribe({
-                userVisibleOnly: true,
-                applicationServerKey: urlBase64ToUint8Array(publicKey)
-            })
-
-            // Save subscription to database
-            const { error } = await supabase
-                .from('push_subscriptions')
-                .insert([{ subscription: subscription }])
-
-            if (error) console.error('Error saving subscription:', error)
-            else console.log('Push Subscription saved!')
-
-        } catch (error) {
-            console.error('Failed to subscribe to push:', error)
-        }
-    }
-
-    function urlBase64ToUint8Array(base64String: string) {
-        const padding = '='.repeat((4 - base64String.length % 4) % 4)
-        const base64 = (base64String + padding)
-            .replace(/\-/g, '+')
-            .replace(/_/g, '/')
-
-        const rawData = window.atob(base64)
-        const outputArray = new Uint8Array(rawData.length)
-
-        for (let i = 0; i < rawData.length; ++i) {
-            outputArray[i] = rawData.charCodeAt(i)
-        }
-        return outputArray
     }
 
     const subscribeToLeads = () => {
