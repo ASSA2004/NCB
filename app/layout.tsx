@@ -1,6 +1,5 @@
 import type React from "react"
 import type { Metadata } from "next"
-import { Inter, Poppins } from "next/font/google"
 import { GeistMono } from "geist/font/mono"
 import { Analytics } from "@vercel/analytics/next"
 import "./globals.css"
@@ -10,20 +9,6 @@ import { LoadingScreen } from "@/components/loading-screen"
 import { VisitorTracker } from "@/components/visitor-tracker"
 import { Toaster } from "@/components/ui/sonner"
 import { Suspense } from "react"
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-  weight: ["300", "400", "500", "600", "700"],
-})
-
-const poppins = Poppins({
-  subsets: ["latin"],
-  variable: "--font-poppins",
-  display: "swap",
-  weight: ["400", "500", "600", "700", "800"],
-})
 
 export const metadata: Metadata = {
   title: "New Crescent Builders - Quality Construction in Adirai",
@@ -44,7 +29,15 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`font-sans ${inter.variable} ${poppins.variable} ${GeistMono.variable}`}>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body className={`font-sans ${GeistMono.variable}`}>
         <ThemeProvider>
           <LanguageProvider>
             <Suspense fallback={<div>Loading...</div>}>

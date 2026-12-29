@@ -4,6 +4,9 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  --font-inter: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-poppins: "Poppins", ui-sans-serif, system-ui, sans-serif;
+
   /* Premium Monochromatic Palette (User Defined) */
   /* Fluid Typography & Spacing Variables */
   --fluid-min-width: 375;
